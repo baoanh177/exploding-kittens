@@ -9,12 +9,17 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "howler": "^2.2.4",
+    "lucide-react": "^1.94.0",
+    "motion": "^15.0.3",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
+    "@types/howler": "^2.2.13",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
