@@ -1,11 +1,11 @@
-# PROJECT: MÈO QUẬY — Multiplayer Card Game
+# PROJECT: Mèo Lổ — Multiplayer Card Game
 
 ## 1. Overview
 
 Thiết kế và xây dựng giao diện web game thẻ bài multiplayer
 mang chủ đề những chú mèo tinh nghịch, hài hước và hỗn loạn.
 
-Tên game: MÈO QUẬY
+Tên game: Mèo Lổ
 Ngôn ngữ: Tiếng Việt
 Platform: Web (Desktop first, Mobile responsive)
 Đối tượng: Người trẻ, nhóm bạn bè chơi game giải trí cùng nhau.
@@ -24,9 +24,9 @@ landing page hoặc SaaS dashboard.
 - Lucide React
 - Howler.js (Sound effects)
 
-Giai đoạn đầu sử dụng mock data và local state.
-Chưa cần backend, authentication hoặc WebSocket.
-Thiết kế kiến trúc để có thể tích hợp Socket.IO sau này.
+Theo [phạm vi MVP](MVP.md), game chỉ chơi online với 2–10 người thật.
+Backend dùng Node.js, Express và Socket.IO. Server quản lý phòng trong RAM và quyết định trạng thái trận đấu.
+Game Engine dùng TypeScript thuần. Dùng Vitest cho unit test và Playwright cho E2E.
 
 ## 3. Art Direction
 
@@ -89,6 +89,7 @@ Màu tím sử dụng cho kỹ năng đặc biệt.
 Ưu tiên font hỗ trợ đầy đủ dấu tiếng Việt.
 
 Font weight:
+
 - Logo: 900.
 - Heading: 800–900.
 - Button: 800–900.
@@ -109,11 +110,13 @@ Một số typography sử dụng stroke đen và text shadow cứng.
 - Background sử dụng màu solid.
 
 Hover:
+
 - translateY(-4px).
 - Shadow tăng lên 10px.
 - Có thể rotate nhẹ 1deg.
 
 Active:
+
 - translateY(5px).
 - Shadow giảm xuống 1px.
 - Tạo cảm giác nhấn nút vật lý.
@@ -156,10 +159,10 @@ HEADER:
 
 - Cao khoảng 72px.
 - Border bottom đen 3px.
-- Bên trái là logo đầu mèo và chữ MÈO QUẬY.
+- Bên trái là logo đầu mèo và chữ Mèo Lổ.
 - Bên phải gồm:
-  - Avatar và tên người chơi.
-  - Nút bật/tắt âm thanh.
+  - Avatar và nickname do guest chọn.
+  - Nút bật/tắt âm thanh (tạm ẩn trong Phase 1).
   - Nút cài đặt.
 
 MAIN CONTENT:
@@ -179,7 +182,7 @@ LEFT COLUMN — 55%
 
 RIGHT COLUMN — 45%
 
-- Logo game MÈO QUẬY kích thước lớn.
+- Logo game Mèo Lổ kích thước lớn.
 - Chữ MÈO màu vàng.
 - Chữ QUẬY màu đỏ.
 - Viền đen dày, ngoài cùng có viền sticker trắng.
@@ -192,7 +195,7 @@ Bên dưới logo:
    - Background vàng.
    - Icon Play.
    - Height 88–104px.
-   - Là CTA nổi bật nhất.
+   - Là CTA nổi bật nhất. Mở sảnh toàn màn hình `/lobby`.
 
 2. Hai nút nằm ngang, chia đều chiều rộng.
    - Tạo phòng: màu xanh dương, icon Plus.
@@ -219,11 +222,8 @@ Hiển thị dưới dạng modal.
 
 - Tiêu đề TẠO PHÒNG.
 - Tên phòng.
-- Số lượng người chơi từ 2 đến 6.
-- Thời gian mỗi lượt.
-- Chế độ công khai hoặc riêng tư.
-- Mật khẩu tùy chọn.
-- Cho phép thêm bot.
+- Chọn sức chứa 2–10 người và loại phòng công khai hoặc riêng tư.
+- Mỗi lượt có 30 giây chơi. Chọn Riêng tư thì bắt buộc đặt mật khẩu. Phòng công khai không có ô mật khẩu.
 - Nút TẠO PHÒNG màu vàng.
 - Illustration nhỏ của mèo đang cầm cờ.
 
@@ -232,6 +232,7 @@ Hiển thị dưới dạng modal.
 Hiển thị dưới dạng modal.
 
 - Tiêu đề VÀO PHÒNG.
+- Hỗ trợ vào phòng trực tiếp bằng liên kết mời, không cần nhập lại mã.
 - Ô nhập mã phòng 6 ký tự.
 - Mỗi ký tự nằm trong một ô riêng.
 - Hỗ trợ paste toàn bộ mã phòng.
@@ -242,7 +243,15 @@ Ví dụ:
 "Phòng này bay màu rồi!"
 "Kiểm tra lại mã phòng xem nào!"
 
-### 7.4. LOBBY — Phòng chờ
+### 7.4. Sảnh và phòng chờ
+
+#### Sảnh chơi — /lobby
+
+Giữ header và nút về trang chủ. Sảnh có Tạo phòng, Vào phòng, tìm tên phòng hoặc chủ phòng, lọc theo bộ bài, trạng thái và sức chứa, làm mới và xóa bộ lọc. Trên mobile, mở nhóm bộ lọc bằng nút Lọc.
+
+Ẩn phòng riêng tư. Ưu tiên phòng đang chờ còn chỗ. Phòng đầy và đang chơi hiển thị trạng thái thay cho nút Tham gia. Phòng riêng tư yêu cầu mật khẩu trừ khi có link mời hợp lệ.
+
+#### Phòng chờ
 
 Route: /room/[roomId]
 
@@ -252,7 +261,7 @@ HEADER:
 - Tên phòng.
 - Mã phòng lớn.
 - Nút sao chép mã.
-- Nút chia sẻ liên kết.
+- Chủ phòng sao chép hoặc đổi link mời. Thành viên khác có thể chia sẻ mã phòng.
 - Cài đặt âm thanh.
 
 MAIN:
@@ -261,29 +270,31 @@ Chia layout thành hai khu vực.
 
 Khu vực bên trái — 70%:
 
-- Grid 6 vị trí người chơi.
+- Grid tối đa 10 vị trí người chơi.
 - Mỗi vị trí là một player card.
 - Avatar mèo lớn.
 - Tên người chơi.
 - Trạng thái sẵn sàng.
-- Chủ phòng có icon vương miện.
+- Chủ phòng có icon vương miện và nút kick người chơi. Khi chủ phòng thoát hoặc hết 60 giây chưa kết nối lại, cập nhật vương miện và quyền điều khiển theo chủ mới do server chọn.
 - Vị trí trống có viền nét đứt.
-- Vị trí trống có nút mời bạn hoặc thêm bot.
+- Vị trí trống có nút mời bạn.
 - Mỗi nhân vật có một màu nền riêng.
 
 Khu vực bên phải — 30%:
 
 - Thông tin phòng.
-- Thiết lập trận đấu.
+- Thiết lập bộ bài Classic, Extended hoặc Custom. Với Custom, hiển thị tổng số lá trên giới hạn 200, cố định số Mèo nổ và áp dụng [giới hạn từng loại](GAME_RULES.md). Chủ phòng có thể khôi phục cấu hình Classic hoặc Extended.
 - Danh sách tin nhắn.
 - Ô nhập chat.
-- Quick reactions bằng sticker mèo.
+- Emoji reaction theo phong cách sticker mèo.
 
 BOTTOM:
 
-- Chủ phòng có nút BẮT ĐẦU.
-- Người chơi có nút SẴN SÀNG.
-- Hiển thị số người đã sẵn sàng.
+- Nút BẮT ĐẦU của chủ phòng chỉ khả dụng khi có 2–10 người, mọi thành viên khác đều sẵn sàng và bộ bài hợp lệ.
+- Thành viên ngoài chủ phòng có nút SẴN SÀNG.
+- Hiển thị số thành viên đã sẵn sàng trên tổng số thành viên ngoài chủ phòng.
+
+Ở phòng chờ, giữ nguyên vị trí người chơi mất kết nối, hủy sẵn sàng và khóa Bắt đầu. Tab mất mạng hiển thị thông báo tự động thử lại. Khi mất kết nối ở phòng chờ hoặc bàn chơi, hiển thị trạng thái mất kết nối và thời gian còn lại trong hạn 60 giây. Trong trận, thông báo rằng ván vẫn tiếp tục và người chơi sẽ bị loại nếu hết hạn chưa quay lại. Khi kết nối lại, đồng bộ trạng thái và đồng hồ với server.
 
 ### 7.5. GAME BOARD — Bàn chơi
 
@@ -316,13 +327,14 @@ TOP RIGHT:
 
 OPPONENTS:
 
-- Bố trí đối thủ xung quanh bàn chơi.
+- Bố trí tối đa 9 đối thủ xung quanh bàn chơi.
 - Phía trên, bên trái và bên phải.
 - Mỗi người có avatar, tên và số lượng bài.
 - Hiển thị mặt lưng các lá bài trên tay đối thủ.
 - Người đang đến lượt có viền vàng nổi bật.
-- Countdown dạng vòng tròn quanh avatar.
-- Có thể hiển thị bong bóng chat và reaction.
+- Vòng đếm ngược quanh avatar hiển thị thời gian còn lại của lượt 30 giây theo server. Tạm dừng vòng này khi chờ Nope, chọn lá Xin bài hoặc đặt lại bom. Mỗi Nope hợp lệ đặt lại đồng hồ phản đòn về 5 giây.
+- Chỉ hiển thị nút Nope và đồng hồ phản đòn 5 giây với hành động có thể bị chặn. Khi đánh combo, không hiện hai thành phần này. Khi người chơi phải chọn lá cho Xin bài hoặc vị trí đặt lại bom, hiển thị 15 giây cùng thông báo về lựa chọn ngẫu nhiên khi hết giờ.
+- Hiển thị bong bóng chat và emoji reaction.
 
 CENTER:
 
@@ -351,6 +363,8 @@ CARD INTERACTION:
 - Hỗ trợ kéo thả lá bài vào giữa bàn.
 - Trên mobile, chạm để xem và chạm lần nữa để xác nhận.
 
+Sau khi bị loại, người chơi chỉ xem được thông tin công khai ở chế độ spectate. Ẩn điều khiển đánh bài, mặt bài trên tay đối thủ, kết quả xem trước và vị trí đặt bom.
+
 ### 7.6. RESULT — Kết thúc trận đấu
 
 Hiển thị dưới dạng overlay.
@@ -358,16 +372,20 @@ Hiển thị dưới dạng overlay.
 - Tiêu đề CHIẾN THẮNG hoặc BAY MÀU.
 - Mascot có biểu cảm tương ứng.
 - Hiệu ứng confetti khi chiến thắng.
-- Bảng xếp hạng người chơi.
+- Kết quả của người chơi trong trận vừa kết thúc.
 - Thống kê trận đấu.
 - Thời gian trận đấu.
-- Nút CHƠI LẠI.
+- Nút CHƠI LẠI đưa người chơi về phòng chờ, giữ danh sách người chơi và cấu hình phòng. Các thành viên ngoài chủ phòng cần bấm SẴN SÀNG lại.
 - Nút VỀ PHÒNG.
 - Nút TRANG CHỦ.
 
 ## 8. Card Design
 
-Thiết kế hệ thống thẻ bài nguyên bản.
+Mỗi người tự chọn bộ giao diện trong Cài đặt. Lựa chọn chỉ ảnh hưởng cách người đó nhìn thấy các lá bài. Classic, Extended và Custom vẫn quyết định thành phần bộ bài.
+
+Hiển thị [ảnh nguyên lá](ASSETS.md#asset-thẻ-bài) theo đúng tỷ lệ, không cắt ảnh hoặc vẽ thêm chữ, icon và khung lên mặt lá. Khi có nhiều ảnh cùng loại, dùng [quy tắc phân bổ](CARDS.md#3-dữ-liệu-và-hình-ảnh). Không tự chuyển sang ảnh của bộ khác.
+
+Gợi ý khi thiết kế ảnh nguyên lá cho bộ Mèo Lổ
 
 - Tỷ lệ 5:7.
 - Border đen 3px.
@@ -386,7 +404,9 @@ Mặt sau lá bài:
 - Pattern dấu chân mèo.
 - Viền đen và viền trắng bên trong.
 
-Các nhóm bài mẫu phục vụ thiết kế UI:
+Các nhóm màu dưới đây chỉ minh họa thiết kế UI. Tra nội dung thẻ trong [danh mục](CARDS.md) và cách xử lý trong [luật chơi](GAME_RULES.md).
+
+Khi chọn lá từ chồng bỏ cho combo 5 lá, không cho chọn Mèo nổ. Khi server tự dùng Gỡ bom, hiển thị ngay lựa chọn vị trí đặt lại bom trong 15 giây.
 
 - Tấn công: Đỏ.
 - Phòng thủ: Xanh lá.
@@ -396,7 +416,7 @@ Các nhóm bài mẫu phục vụ thiết kế UI:
 - Nguy hiểm: Đen kết hợp đỏ.
 
 Toàn bộ tên, nhân vật, hình ảnh và nhận diện được
-thiết kế riêng cho Mèo Quậy.
+thiết kế riêng cho Mèo Lổ.
 
 ## 9. Animation & Micro-interactions
 
@@ -427,6 +447,8 @@ Hỗ trợ prefers-reduced-motion.
 
 ## 10. Sound Design
 
+Tạm hoãn âm thanh và các điều khiển liên quan. Giữ đặc tả dưới đây để dùng khi tiếp tục phần này.
+
 Chuẩn bị hệ thống âm thanh cho:
 
 - Button click.
@@ -445,15 +467,18 @@ Cho phép bật/tắt âm thanh và lưu thiết lập vào localStorage.
 ## 11. Responsive
 
 Desktop:
+
 - Thiết kế chuẩn trên viewport 1440x900.
 - Tối ưu cả màn hình 1366x768 và 1920x1080.
 - Không phụ thuộc vào kích thước cố định.
 
 Tablet:
+
 - Thu nhỏ mascot.
 - Điều chỉnh khoảng cách và kích thước button.
 
 Mobile:
+
 - Trang chủ chuyển thành layout một cột.
 - Mascot nằm phía trên.
 - Logo và các nút hành động nằm phía dưới.
@@ -464,6 +489,15 @@ Mobile:
 
 ## 12. Component Architecture
 
+| Lớp           | Trách nhiệm                                                                                                                                              |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UI            | React và Zustand hiển thị dữ liệu server gửi, quản lý tương tác và hiệu ứng cục bộ.                                                                      |
+| Game Engine   | TypeScript thuần xử lý luật đã xác nhận, độc lập với React, DOM, Zustand và Socket.IO.                                                                   |
+| Network Layer | Node.js, Express và Socket.IO quản lý kết nối, phòng trong RAM và reconnect. Server kiểm tra quyền, gọi engine và gửi trạng thái phù hợp cho từng phiên. |
+
+Cấu trúc dự kiến cho frontend và asset. TurnTimer hiển thị thời gian theo server.
+
+```text
 src/
   app/
     page.tsx
@@ -531,6 +565,7 @@ public/
     decorations/
     sounds/
     logos/
+```
 
 ## 13. Asset Requirements
 
@@ -542,7 +577,7 @@ và dễ dàng triển khai animation.
 - Avatar: WebP transparent.
 - Decorative elements: SVG.
 - Background patterns: SVG hoặc CSS.
-- Card illustration: WebP transparent.
+- Thẻ bài dùng WebP nguyên lá.
 - Sound effects: MP3 hoặc OGG.
 
 Không sử dụng một ảnh screenshot toàn màn hình làm giao diện.
@@ -550,7 +585,7 @@ Không sử dụng một ảnh screenshot toàn màn hình làm giao diện.
 Các button, input, modal, navigation, text và layout
 phải được xây dựng bằng HTML/CSS và React components.
 
-Nếu chưa có hình ảnh chính thức, tạo các illustration SVG
+Với các asset ngoài thẻ bài, nếu chưa có hình ảnh chính thức, tạo các illustration SVG
 tạm thời có cùng phong cách thiết kế và cho phép thay thế
 dễ dàng bằng asset chính thức sau này.
 
@@ -562,41 +597,11 @@ dễ dàng bằng asset chính thức sau này.
 - Tách biệt presentation và game logic.
 - Sử dụng CSS variables cho design tokens.
 - Mọi button đều phải có tương tác.
-- Mock data đầy đủ để trải nghiệm các màn hình.
-- Có thể đi từ trang chủ đến phòng chờ, vào trận và kết thúc trận.
-- Không để lại các nút bấm không hoạt động.
-- Không tích hợp backend trong giai đoạn này.
-- Kiểm tra responsive và build trước khi hoàn thành.
+- Chỉ dùng dữ liệu mẫu để xem trước UI và kiểm thử.
+- Kiểm tra luồng online từ trang chủ đến phòng chờ, vào trận, xem kết quả và chơi lại.
+- Kiểm tra responsive, lint, build, unit test và E2E trước khi hoàn thành.
 
 ## 15. Development Priority
 
-Phase 1:
-- Design System.
-- Trang chủ.
-- Modal tạo phòng.
-- Modal vào phòng.
-- Modal hướng dẫn.
-- Modal cài đặt.
-
-Phase 2:
-- Phòng chờ.
-- Player slots.
-- Chat.
-- Room settings.
-
-Phase 3:
-- Bàn chơi.
-- Thiết kế lá bài.
-- Animation tương tác.
-- Mock gameplay.
-
-Phase 4:
-- Màn hình kết quả.
-- Sound effects.
-- Responsive.
-- Performance optimization.
-
-Bắt đầu với Phase 1.
-Tập trung chất lượng visual và trải nghiệm tương tác.
-Sử dụng hình ảnh tham chiếu được cung cấp làm chuẩn
-cho art direction, bố cục, màu sắc và phong cách minh họa.
+Xem [kế hoạch từng giai đoạn và tiêu chí nghiệm thu](PLAN.md).
+Dùng [ảnh tham chiếu trang chủ](references/homepage.png) làm chuẩn cho bố cục, màu sắc và phong cách minh họa.
