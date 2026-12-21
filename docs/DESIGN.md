@@ -298,7 +298,7 @@ BOTTOM:
 
 ### 7.5. GAME BOARD — Bàn chơi
 
-Route: /game/[gameId]
+Bản xem thử tại `/game/preview` theo [ảnh tham chiếu gameplay](references/gameplay.png). Trong phòng online, hiển thị bàn chơi ngay tại `/room/[code]` khi server xác nhận bắt đầu.
 
 Đây là màn hình quan trọng nhất.
 
@@ -317,7 +317,7 @@ TOP LEFT:
 
 - Mã phòng.
 - Nút menu.
-- Nút âm thanh.
+- Nút hướng dẫn trong thời gian tạm hoãn âm thanh.
 
 TOP RIGHT:
 
@@ -331,7 +331,7 @@ OPPONENTS:
 - Phía trên, bên trái và bên phải.
 - Mỗi người có avatar, tên và số lượng bài.
 - Hiển thị mặt lưng các lá bài trên tay đối thủ.
-- Người đang đến lượt có viền vàng nổi bật.
+- Avatar người đang đến lượt chỉ có vòng vàng đếm ngược, không kèm biểu tượng hay số giây. Vòng chuyển đỏ trong 5 giây cuối. Giữa bàn chỉ hiện yêu cầu thao tác, phản đòn hoặc kết quả trận.
 - Vòng đếm ngược quanh avatar hiển thị thời gian còn lại của lượt 30 giây theo server. Tạm dừng vòng này khi chờ Nope, chọn lá Xin bài hoặc đặt lại bom. Mỗi Nope hợp lệ đặt lại đồng hồ phản đòn về 5 giây.
 - Chỉ hiển thị nút Nope và đồng hồ phản đòn 5 giây với hành động có thể bị chặn. Khi đánh combo, không hiện hai thành phần này. Khi người chơi phải chọn lá cho Xin bài hoặc vị trí đặt lại bom, hiển thị 15 giây cùng thông báo về lựa chọn ngẫu nhiên khi hết giờ.
 - Hiển thị bong bóng chat và emoji reaction.
@@ -347,21 +347,26 @@ CENTER:
 BOTTOM:
 
 - Avatar và tên người chơi hiện tại.
-- Các lá bài trên tay xếp hình quạt.
-- Các lá bài chồng lên nhau một phần.
+- Căn giữa một hàng bài, xếp các lá cùng loại cạnh nhau theo thứ tự xuất hiện của từng loại.
+- Khi đủ chỗ, các lá cách nhau một khoảng nhỏ. Khi thiếu chỗ, tăng độ chồng theo chiều rộng vùng bài và số lá, giữ kích thước lá và không cuộn ngang.
 - Nút hành động chính.
 - Nút bỏ chọn.
 - Nút reaction và chat.
 
 CARD INTERACTION:
 
-- Hover lá bài sẽ nâng lên khoảng 40px.
-- Phóng to 1.15 lần.
+- Khi rê chuột, nâng lá lên 17% chiều cao và phóng to 1,12 lần, giữ nguyên vị trí các lá khác.
 - Hiển thị tooltip giải thích kỹ năng.
 - Click để chọn lá bài.
-- Lá bài được chọn có outline vàng.
+- Lá bài được chọn có viền vàng và dấu tích. Dùng phím mũi tên trái/phải để di chuyển giữa các lá.
 - Hỗ trợ kéo thả lá bài vào giữa bàn.
-- Trên mobile, chạm để xem và chạm lần nữa để xác nhận.
+- Trên mobile, chạm hoặc rê ngón tay để chọn, chạm lại để xác nhận.
+
+Với cặp Mèo Thường cùng loại, chọn hai lá, bấm **COMBO 2** rồi chọn đối thủ có viền vàng. Modal hiển thị avatar, tên, thời gian còn lại và một hàng lá úp tự điều chỉnh độ chồng. Chọn một lần để lấy bài. Không thể đóng bằng Escape hoặc bấm ra ngoài. Chỉ người lấy thấy mặt lá khi lật và bay vào tay. Những người khác thấy mặt lưng.
+
+Chọn thêm lá thứ ba cùng loại để đổi nút thành **COMBO 3**. Sau khi chọn đối thủ, modal hiển thị danh sách loại bài có thể gọi theo cấu hình bộ bài của ván, độc lập với bài trên tay đối thủ. Chọn một loại để gọi ngay. Nếu có, một lá bay về tay. Nếu gọi sai hoặc hết 10 giây, modal thông báo không nhận được bài.
+
+Khi chọn các lá khác loại, nút hành động hiển thị số lá đã chọn trên 5. **COMBO 5** chỉ bật khi đủ 5 loại hợp lệ và chồng bỏ có ít nhất một lá có thể lấy. Modal hiển thị mặt trước các lá hợp lệ, mới nhất trước. Chọn một lá để đưa về tay. Mèo nổ và 5 lá vừa dùng không xuất hiện trong danh sách. Những bản cũ cùng loại vẫn có thể chọn.
 
 Sau khi bị loại, người chơi chỉ xem được thông tin công khai ở chế độ spectate. Ẩn điều khiển đánh bài, mặt bài trên tay đối thủ, kết quả xem trước và vị trí đặt bom.
 

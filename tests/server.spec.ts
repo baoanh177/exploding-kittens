@@ -39,6 +39,7 @@ test("Server giới hạn chỗ, quyền điều khiển, kiểm tra bài và b�
     expect((await send(5, join)).error).toContain("đầy");
     expect((await send(5, { type: "chat", text: "hello" })).error).toBeTruthy();
     for (const request of [
+      { type: "addBot" },
       { type: "kick", id: state!.room.players[1].id },
       { type: "rotate" },
       { type: "deck", deck: "Extended" },
@@ -166,3 +167,185 @@ test("Phòng 10 người giữ chỗ, chuyển chủ, từ chối người thứ
     clients.forEach((c) => c.disconnect());
   }
 });
+
+test("Bot tự bốc, đưa bài và đặt lại bom trong phòng thử", async () => {
+  const client: Socket<Events, Requests> = io(`http://127.0.0.1:${process.env.ROOM_PORT || 3001}`, {
+    transports: ["websocket"],
+  });
+  const send = (data: Command) => client.timeout(4000).emitWithAck("command", data);
+  let state!: Snapshot;
+  client.on("state", (s) => {
+    state = s;
+  });
+  try {
+    await send({
+      type: "create",
+      profile: { name: "Mèo", cat: "cam" },
+      name: "Test bot",
+      capacity: 2,
+      access: "Công khai",
+      password: "",
+    });
+    const ticket = state.ticket;
+    expect(await send({ type: "addBot" })).toEqual({});
+    expect((await send({ type: "addBot" })).error).toContain("đầy");
+    const first = state.room.players[1];
+    expect(first.bot).toBe(true);
+    await send({ type: "kick", id: first.id });
+    expect(state.ticket).toBe(ticket);
+    await send({ type: "addBot" });
+    const bot = state.room.players[1];
+    expect(bot.ready).toBe(true);
+    const custom = cards.map((_, i) => (i === 1 ? 4 : i === 5 ? 8 : 0));
+    expect(await send({ type: "deck", deck: "Custom", custom })).toEqual({});
+    expect(await send({ type: "start" })).toEqual({});
+    expect((await send({ type: "addBot" })).error).toContain("đã bắt đầu");
+    await expect.poll(() => state.game?.current).toBe(state.selfId);
+    const { hand, turn, counts } = state.game!;
+    expect(await send({ type: "favor", turn, card: hand[0], target: bot.id })).toEqual({});
+    await expect.poll(() => state.game?.transfer?.from, { timeout: 9000 }).toBe(bot.id);
+    expect(state.game!.counts[bot.id]).toBe(counts[bot.id] - 1);
+    expect(state.game!.hand.length).toBe(hand.length);
+    expect(await send({ type: "draw", turn })).toEqual({});
+    if (state.game!.placing) expect(await send({ type: "place", turn, position: 0 })).toEqual({});
+    await expect.poll(() => state.game!.current, { timeout: 4500 }).toBe(state.selfId);
+    expect(state.game!.turn).not.toBe(turn);
+  } finally {
+    await send({ type: "leave" });
+    client.disconnect();
+  }
+});
+
+for (const [label, type] of [
+  ["Bỏ lượt", 2],
+  ["Super Skip", 11],
+  ["Đảo chiều", 9],
+  ["Tấn công", 3],
+  ["Tấn công chỉ định", 13],
+  ["Rút từ đáy", 8],
+  ["Bịt mắt", 14],
+  ["Sao chép", 15],
+] as const)
+  test(label + " online xử lý đúng lượt khi kết nối lại", async () => {
+    const clients: Socket<Events, Requests>[] = Array.from({ length: 2 }, () =>
+      io(`http://127.0.0.1:${process.env.ROOM_PORT || 3001}`, {
+        transports: ["websocket"],
+        forceNew: true,
+      }),
+    );
+    const states: Snapshot[] = [];
+    clients.forEach((client, i) => client.on("state", (s) => (states[i] = s)));
+    const send = (i: number, data: Command) => clients[i].timeout(4000).emitWithAck("command", data);
+    const profile = { name: "Mèo", cat: "cam" } as const;
+    try {
+      const host = await send(0, {
+        type: "create",
+        profile,
+        name: "Thử Skip",
+        capacity: 2,
+        access: "Công khai",
+        password: "",
+      });
+      const guest = await send(1, { type: "join", profile, code: host.code!, ticket: "" });
+      await send(1, { type: "ready", ready: true });
+      const custom: number[] = cards.map((_, i) => (i === 1 ? 2 : i === type ? 8 : 0));
+      if (type === 15) {
+        custom[15] = 1;
+        custom[2] = 7;
+      }
+      expect(await send(0, { type: "deck", deck: "Custom", custom })).toEqual({});
+      expect(await send(0, { type: "start" })).toEqual({});
+      await expect.poll(() => states.filter((s) => s.game).length).toBe(2);
+      const i = states.findIndex((s) => s.game!.current === s.selfId);
+      const { hand, turn } = states[i].game!;
+      const next = states[1 - i].selfId;
+      if (type === 15) {
+        const owner = states.findIndex((s) => s.game!.hand.some((id) => id % 32 === 15));
+        const card = states[owner].game!.hand.find((id) => id % 32 === 15)!;
+        const source = hand.find((id) => id % 32 === 2)!;
+        expect(await send(i, { type: "skip", turn, card: source })).toEqual({});
+        await expect.poll(() => states[1 - i].game!.current, { timeout: 8000 }).toBe(next);
+        if (owner === i) {
+          const other = states[1 - i].game!;
+          expect(await send(1 - i, { type: "skip", turn: other.turn, card: other.hand[0] })).toEqual({});
+          await expect.poll(() => states[i].game!.current, { timeout: 8000 }).toBe(states[i].selfId);
+        }
+        const game = states[owner].game!;
+        expect(game.copySource).toBe(game.discard.at(-1));
+        expect(
+          await send(owner, { type: "copy", turn: game.turn, source: game.copySource!, card }),
+        ).toEqual({});
+        clients[owner].disconnect().connect();
+        await send(owner, { type: "resume", code: host.code!, token: [host, guest][owner].token! });
+        expect(states[owner].game!.skipCounter).toMatchObject({ copied: true, skip: "one" });
+        await expect
+          .poll(() => states[owner].game!.current, { timeout: 8000 })
+          .toBe(states[1 - owner].selfId);
+        expect(states[owner].game!.discard.at(-1)).toBe(card);
+        expect(states[owner].game!.copySource).toBeUndefined();
+        return;
+      }
+      if (type === 14) {
+        const j = 1 - i;
+        const saved = states[j].game!.hand;
+        expect(await send(i, { type: "blind", target: next, card: hand[0], turn })).toEqual({});
+        await expect.poll(() => states[i].game!.blinded, { timeout: 8000 }).toEqual([next]);
+        expect(states[j].game!.hand).toEqual(saved);
+        // Only a bomb remains. Both players can place it, including the blinded player.
+        expect(await send(i, { type: "draw", turn })).toEqual({});
+        expect(await send(i, { type: "place", turn, position: 0 })).toEqual({});
+        await expect.poll(() => states[j].game!.hand).toEqual([]);
+        clients[j].disconnect().connect();
+        await send(j, { type: "resume", code: host.code!, token: [host, guest][j].token! });
+        const locked = states[j].game!;
+        expect(locked).toMatchObject({ hand: [], current: next, blinded: [next] });
+        expect(locked.counts[next]).toBe(5);
+        expect(
+          (await send(j, { type: "blind", target: states[i].selfId, card: saved[0], turn: locked.turn }))
+            .error,
+        ).toBeTruthy();
+        expect(await send(j, { type: "draw", turn: locked.turn })).toEqual({});
+        expect(states[j].game!.placing).toBe(true);
+        expect(states[j].game!.hand).toEqual([]);
+        expect(await send(j, { type: "place", turn: locked.turn, position: 0 })).toEqual({});
+        await expect.poll(() => states[j].game!.hand).toEqual(saved.slice(0, 4));
+        expect(states[j].game!.blinded).toEqual([]);
+        return;
+      }
+      const move: Command =
+        type === 13
+          ? { type: "targetedAttack", target: next, card: hand[0], turn }
+          : type === 8
+            ? { type: "drawBottom", card: hand[0], turn }
+            : { type: type === 3 ? "attack" : type === 9 ? "reverse" : "skip", card: hand[0], turn };
+      expect(await send(i, move)).toEqual({});
+      const counter = states[i].game!.skipCounter!;
+      expect(counter.skip).toBe(move.type === "skip" ? (type === 11 ? "all" : "one") : move.type);
+      if (type === 13) expect(counter).toMatchObject({ target: next });
+      clients[i].disconnect().connect();
+      await send(i, { type: "resume", code: host.code!, token: [host, guest][i].token! });
+      expect(states[i].game!.skipCounter).toEqual(counter);
+      expect(states[i].game!.direction).toBe(1);
+      if (type === 8) {
+        // The only card left after dealing this Custom deck is a bomb.
+        await expect.poll(() => states[i].game!.placing, { timeout: 8000 }).toBe(true);
+        expect(states[i].game!.remaining).toBe(0);
+        expect(states[1 - i].game!.placing).toBe(false);
+        expect(await send(i, { type: "place", turn, position: 0 })).toEqual({});
+      }
+      await expect
+        .poll(() => states.map((s) => s.game!.current), { timeout: 8000 })
+        .toEqual([next, next]);
+      for (const { game } of states) {
+        expect(game!.direction).toBe(type === 9 ? -1 : 1);
+        expect(game!.turnsLeft).toBe(type === 3 || type === 13 ? 2 : 1);
+        expect(game!.remaining).toBe(1);
+        expect(game!.counts[states[i].selfId]).toBe(type === 8 ? 3 : 4);
+        expect(game!.counts[next]).toBe(5);
+        expect(game!.discard).toEqual(type === 8 ? [hand[0], hand[4]] : [hand[0]]);
+        expect(game!.turn).not.toBe(turn);
+      }
+    } finally {
+      clients.forEach((c) => c.disconnect());
+    }
+  });

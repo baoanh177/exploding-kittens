@@ -61,6 +61,9 @@ Server quản lý các mốc thời gian và thực hiện hành động khi h�
 | Mỗi lượt chơi                             |  30 giây | Nếu lượt chưa kết thúc, tự động rút 1 lá và xử lý theo quy tắc rút bài.           |
 | Phản đòn bằng Nope                        |   5 giây | Chốt hiệu lực hành động theo các lá Nope hợp lệ đã đánh.                          |
 | Chọn lá để đưa khi bị Xin bài             |  15 giây | Chọn ngẫu nhiên 1 lá trên tay người được yêu cầu và chuyển cho người xin.         |
+| Chọn lá úp sau khi chọn mục tiêu combo 2 lá cùng loại | 10 giây | Server tự chọn ngẫu nhiên đúng 1 lá hợp lệ nếu hết giờ. |
+| Gọi tên loại bài sau khi chọn mục tiêu combo 3 lá cùng loại | 10 giây | Hết giờ vẫn mất 3 lá và không nhận được bài. |
+| Chọn 1 lá từ chồng bỏ sau combo 5 lá khác loại | 10 giây | Server tự lấy ngẫu nhiên 1 lá hợp lệ đã có trước combo, trừ Mèo nổ. |
 | Chọn vị trí đặt lại Mèo nổ sau khi Gỡ bom |  15 giây | Đặt bom vào một vị trí ngẫu nhiên trong chồng rút, giữ nguyên thứ tự các lá khác. |
 
 Mỗi lượt trong chuỗi 2 lượt do Tấn công có 30 giây riêng. Mốc 60 giây để kết nối lại áp dụng khi người chơi mất kết nối.
@@ -98,7 +101,7 @@ Mỗi lượt trong chuỗi 2 lượt do Tấn công có 30 giây riêng. Mốc 
 | Mèo hoang         | Thay thế một lá mèo thường trong combo. Không có hiệu ứng riêng khi đánh lẻ. Xem Q3.                                                                                    |
 | Tấn công chỉ định | Chọn đối thủ chịu lượt tấn công thay vì người kế tiếp. Kết thúc lượt mà không rút. Đối thủ nhận đúng 2 lượt rồi chuyển người theo chiều hiện tại từ vị trí của họ (Q4). |
 | Bịt mắt           | Úp bài của một đối thủ và khóa quyền đánh bài trong lượt kế tiếp của họ. Xem Q5 về thời điểm khóa, phản đòn và gỡ bom.                                                  |
-| Sao chép          | Dùng lại hiệu ứng lá vừa đánh của người chơi trước. Loại trừ Nope, Defuse, mọi loại bom và combo. Xem Q6 về cách chọn hiệu ứng.                                         |
+| Sao chép | Dùng lại hiệu ứng lá trên cùng chồng bỏ, kể cả lá bạn vừa đánh. Có thể chọn mục tiêu mới. Xem Q6. |
 
 ### Biến thể 5x trong Phase 3.5
 
@@ -143,7 +146,7 @@ Với hành động có thể bị chặn, server phải chốt chuỗi phản �
 | Q3  | Loại bài nào hợp lệ cho combo?                            | Cho phép dùng lá chức năng theo tiêu chí cùng hoặc khác loại của combo. Khi ghép, không kích hoạt hiệu ứng riêng của các lá. Mèo hoang chỉ thay mèo thường khi có ít nhất 1 mèo thường thật. Với bộ 5, chỉ lấy lá đã nằm trong chồng bỏ trước khi đánh combo. |
 | Q4  | Targeted Attack khi đang chịu Attack                      | Chuyển đúng 2 lượt, không cộng dồn. Sau đó tiếp tục từ người bị chỉ định theo chiều hiện hành.                                                                                                                                                                |
 | Q5  | Blind có khóa gỡ bom hoặc kéo dài cả 2 lượt Attack không? | Khóa đánh bài chủ động và Nope trong đúng 1 lượt của nạn nhân. Vẫn cho gỡ bom. Có thể Nope trước khi Blind có hiệu lực.                                                                                                                                       |
-| Q6  | Lá gần nhất bị chặn, bị cấm hoặc cũng là Copycat          | Chỉ xét hành động đánh bài chủ động cuối cùng của người vừa kết thúc lượt. Nếu không hợp lệ thì khóa Copycat, không tìm lùi. Không sao chép Copycat. Cho chọn mục tiêu mới.                                                                                   |
+| Q6 | Lá nào được Sao chép? | Chỉ xét lá trên cùng chồng bỏ. Không tìm lùi khi chồng trống, lá trên cùng thuộc combo hoặc không có hiệu ứng chủ động. Không sao chép Nope, Gỡ bom, Mèo nổ hoặc Sao chép. Chọn lại mục tiêu và xử lý Nope như với lá gốc. |
 | Q7  | Mục tiêu không có bài                                     | Không cho chọn người hết bài với Favor và combo lấy bài. Nếu không có mục tiêu hợp lệ, khóa hành động.                                                                                                                                          |
 
 ## 6. Kết thúc ván và thông tin riêng
@@ -167,15 +170,17 @@ Theo Q17, server xóa phòng khi không còn ai kết nối trong 60 giây liên
 ## 7. Kiểm thử tối thiểu
 
 - [ ] Q18. Kiểm tra việc chọn ngẫu nhiên người đi đầu ở mỗi ván, kể cả khi chơi lại.
+- [x] Xem trước 3x và 5x chỉ hiện cho người đánh sau phản đòn. Kiểm tra chồng còn 1–6 lá, thứ tự rút và việc xóa kết quả khi hết lượt.
 - [ ] Xác minh 5x xử lý đúng 1–4 lá còn lại, giữ bí mật thông tin và không ghép cặp 3x với 5x cùng ID gốc.
-- [ ] Q19. Với 1 lá, cả hai thẻ chỉ cho người đánh xem lá đó. Với 2 lá, chỉ Đổi thứ tự cho phép đổi chỗ. Kiểm tra số lá trong chồng rút giữ nguyên ở cả hai trường hợp.
+- [x] Q19. Với 1 lá, cả hai thẻ chỉ cho người đánh xem lá đó. Với 2 lá, chỉ Đổi thứ tự cho phép đổi chỗ. Kiểm tra số lá trong chồng rút giữ nguyên ở cả hai trường hợp.
 - [ ] Q20. Với từng combo 2, 3 và 5 lá, server không mở thời gian phản đòn và từ chối Nope nhắm vào combo.
-- [ ] Q21. Khi Attack bị chặn bởi một Nope hoặc có hiệu lực sau hai Nope, kiểm tra cả Attack và mọi Nope đã đánh đều nằm trong chồng bỏ.
-- [ ] Q22. Khi chồng bỏ có Mèo nổ từ lần loại người trước, giao diện không cho chọn lá đó và server từ chối yêu cầu lấy nó bằng combo 5 lá.
-- [ ] Q23. Rút trúng Mèo nổ khi có nhiều Gỡ bom chỉ tiêu tốn 1 lá tự động, kể cả khi bị Bịt mắt hoặc rút từ đáy. Người chơi chỉ chọn vị trí đặt lại bom.
+- [x] Q21. Khi Attack bị chặn bởi một Nope hoặc có hiệu lực sau hai Nope, kiểm tra cả Attack và mọi Nope đã đánh đều nằm trong chồng bỏ.
+- [x] Q22. Khi chồng bỏ có Mèo nổ từ lần loại người trước, giao diện không cho chọn lá đó và server từ chối yêu cầu lấy nó bằng combo 5 lá.
+- [x] Q23. Rút trúng Mèo nổ khi có nhiều Gỡ bom chỉ tiêu tốn 1 lá tự động, kể cả khi bị Bịt mắt hoặc rút từ đáy. Người chơi chỉ chọn vị trí đặt lại bom.
 
-- [ ] Q8. Khi lượt còn 12 giây, chờ Nope rồi chờ chọn lá Xin bài. Nếu lượt tiếp tục, đồng hồ vẫn còn 12 giây. Đặt lại bom không làm chạy lại lượt đã kết thúc.
-- [ ] Q9. Nope hợp lệ ở giây thứ 4 mở lại đủ 5 giây. Mốc hết hạn cũ không được kích hoạt hiệu ứng.
+- [x] Q8. Khi lượt còn 12 giây, chờ Nope rồi chờ chọn lá Xin bài. Nếu lượt tiếp tục, đồng hồ vẫn còn 12 giây.
+- [ ] Q8. Đặt lại bom không làm chạy lại lượt đã kết thúc.
+- [x] Q9. Với Xin bài, Nope hợp lệ ở giây thứ 4 mở lại đủ 5 giây. Mốc hết hạn cũ không được kích hoạt hiệu ứng.
 - [ ] Q10. Mất kết nối không ngăn tự động rút khi hết lượt. Kết nối lại trong hạn hủy việc loại do mất kết nối. Nếu hết 60 giây mà chưa quay lại, chỉ loại một lần và kiểm tra người thắng.
 - [ ] 2.1. Trong ván hai người, một người chủ động rời trận thì người còn lại thắng ngay.
 - [ ] 2.2–2.3. Khi loại do hết hạn kết nối, kiểm tra bài trên tay được giữ nguyên và khóa đến ván mới, chồng bỏ không nhận các lá đó và số Mèo nổ trong chồng rút không đổi.
@@ -183,22 +188,26 @@ Theo Q17, server xóa phòng khi không còn ai kết nối trong 60 giây liên
 
 - [ ] Hết 30 giây, tự động rút đúng 1 lá nếu lượt chưa kết thúc. Không rút thêm nếu đã kết thúc lượt. Kiểm tra cả trường hợp rút trúng Mèo nổ.
 - [ ] Khi hết 5 giây phản đòn, giải quyết hành động theo số Nope hợp lệ đã nhận.
-- [ ] Hết 15 giây Xin bài, chuyển đúng 1 lá ngẫu nhiên từ tay người được yêu cầu. Nếu đã chọn trước hạn, không chuyển thêm.
+- [x] Hết 15 giây Xin bài, chuyển đúng 1 lá ngẫu nhiên từ tay người được yêu cầu. Nếu đã chọn trước hạn, không chuyển thêm.
 - [ ] Hết 15 giây đặt bom, chèn bom đúng 1 lần ở vị trí ngẫu nhiên, giữ thứ tự các lá khác và bảo mật vị trí.
 
 - [ ] Các ID duy nhất. Kiểm tra tổng bài và chồng rút của Classic và Extended theo bảng ở mục 1.
 - [ ] Custom cho phép 0 hoặc 10 lá mỗi loại thông thường và tổng 200 lá nếu đủ bài để chia. Từ chối khi vượt giới hạn, sai số bom, thiếu Gỡ bom hoặc thiếu bài sau khi tách hai loại này.
-- [ ] A đánh Attack, B đáp lại bằng Attack, C nhận đúng 2 lượt.
-- [ ] B chịu 2 lượt, dùng 1 Skip còn 1 lượt. Dùng thêm Skip thì chuyển người mà không rút.
-- [ ] Attack bị chặn một lần và hai lần cho hai kết quả khác nhau. Không chuyển lượt trước khi chốt phản đòn.
-- [ ] Rút từ đáy gặp bom vẫn xử lý gỡ bom. Không rút thêm một lá trên cùng.
+- [x] A đánh Attack, B đáp lại bằng Attack, C nhận đúng 2 lượt.
+- [x] B chịu 2 lượt, dùng 1 Skip còn 1 lượt. Dùng thêm Skip thì chuyển người mà không rút. Kiểm thử với trạng thái 2 lượt tạo sẵn.
+- [x] Attack bị chặn một lần và hai lần cho hai kết quả khác nhau. Không chuyển lượt trước khi chốt phản đòn.
+- [x] Rút từ đáy gặp bom vẫn xử lý gỡ bom. Không rút thêm một lá trên cùng.
 - [ ] Đặt bom ở đầu, giữa hoặc cuối không làm xáo thứ tự những lá còn lại.
 - [ ] Người khác và khán giả không nhận được dữ liệu bí mật khi xem bài, đổi thứ tự hoặc đặt bom.
-- [ ] Khi đánh bộ 3 và đối thủ không có lá được gọi tên, không có lá nào được chuyển.
-- [ ] Q1. B chịu 2 lượt, đánh Reverse thì đảo chiều ngay. B chơi nốt 1 lượt trước khi chuyển người theo chiều mới.
-- [ ] Q2. Từ chối Super Skip ngoài lượt. Kiểm tra khi còn 1 hoặc 2 lượt, khi bị Nope chặn và khi Sao chép hợp lệ. Phân biệt với Bỏ lượt chỉ kết thúc 1 lượt.
-- [ ] Q3. Ghép lá chức năng không kích hoạt hiệu ứng riêng. Mèo hoang chỉ thay mèo thường khi có mèo thật. Bộ 5 không thể lấy lại lá vừa dùng để ghép.
-- [ ] Q4. Theo thứ tự A → B → C → D, A đánh Attack, B dùng Tấn công chỉ định lên D. D chơi đúng 2 lượt rồi đến A nếu không có hiệu ứng khác.
-- [ ] Q5. Có thể Nope trước khi Bịt mắt có hiệu lực. Nếu bị khóa ở lượt đầu trong 2 lượt, người chơi vẫn gỡ bom được, không thể Nope và được đánh bài bình thường ở lượt thứ hai.
-- [ ] Q6. Nếu hành động cuối bị chặn hoặc là Sao chép, không tìm lùi. Nếu sao chép được, cho chọn mục tiêu mới.
+- [x] Khi đánh bộ 3 Mèo Thường và đối thủ không có lá được gọi tên, không có lá nào được chuyển.
+- [x] Q1. B chịu 2 lượt, đánh Reverse thì đảo chiều ngay. B chơi nốt 1 lượt trước khi chuyển người theo chiều mới. Đã thử với trạng thái 2 lượt tạo sẵn.
+- [x] Q1. Sau Tấn công, Đảo chiều đổi hướng và giữ lại lượt thứ hai.
+- [x] Q2. Từ chối Super Skip ngoài lượt. Kiểm tra khi còn 1 hoặc 2 lượt tạo sẵn, khi bị Nope chặn và khi Nope thứ hai khôi phục hiệu lực. Phân biệt với Bỏ lượt chỉ kết thúc 1 lượt.
+- [x] Q2. Super Skip kết thúc cả hai lượt do Tấn công.
+- [x] Q2. Kiểm tra Super Skip khi Sao chép hợp lệ.
+- [x] Q3. Combo 2 và 3 có thể dùng Mèo hoang nếu có ít nhất một Mèo Thường thật và các Mèo Thường cùng mẫu. Combo 5 vẫn cần năm loại khác nhau và không thể lấy lại lá vừa dùng.
+- [x] Q3. Kiểm tra các bộ 2 và 3 lá chức năng cùng loại khi ghép combo, không kích hoạt hiệu ứng riêng.
+- [x] Q4. Theo thứ tự A → B → C → D, A đánh Attack, B dùng Tấn công chỉ định lên D. D chơi đúng 2 lượt rồi đến A nếu không có hiệu ứng khác.
+- [x] Q5. Có thể Nope trước khi Bịt mắt có hiệu lực. Nếu bị khóa ở lượt đầu trong 2 lượt, người chơi vẫn gỡ bom được, không thể Nope và được đánh bài bình thường ở lượt thứ hai.
+- [x] Q6. Chỉ xét lá trên cùng. Không tìm lùi qua lá không hợp lệ. Khi sao chép hiệu ứng có mục tiêu, cho chọn lại đối thủ.
 - [ ] Q7. Khi mọi đối thủ hết bài, khóa Xin bài và combo lấy bài từ tay đối thủ.

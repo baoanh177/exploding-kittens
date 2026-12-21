@@ -93,3 +93,12 @@ export function parseInvite(raw: string) {
 export function roomPath(code: string, ticket = "") {
   return "/room/" + code + (ticket ? "?invite=" + encodeURIComponent(ticket) : "");
 }
+
+export function previewMove(
+  data: import("../match").Move | { type: "reset" },
+  done: (result: Result) => void = () => {},
+) {
+  const client = socket();
+  if (!client.connected) return done({ error: lost });
+  client.timeout(6000).emit("preview", data, (err, result) => done(err ? { error: lost } : result));
+}

@@ -1,0 +1,969 @@
+.home:has(.game-board) > header {
+  display: none;
+}
+.game-board {
+  --unit: min(1vw, 1.78dvh);
+  --line: clamp(1.6px, 0.17vw, 3px) solid #16120d;
+  --sun: #ffdf24;
+  --cream: #fffaf0;
+  --boardbar: clamp(42px, 7.1dvh, 86px);
+  --card: min(8vw, 15.5dvh);
+  color: #100d09;
+  font-weight: 900;
+  line-height: 1.15;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: var(--boardbar) 1fr;
+}
+.game-board button {
+  letter-spacing: -0.03em;
+}
+.board-bar,
+.board-tools,
+.wordmark,
+.room-tag,
+.turn-banner,
+.pile-tag,
+.portrait b,
+.held b,
+.my-hand,
+.rivalline,
+.board-seat,
+.piles,
+.board-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.board-bar {
+  border-bottom: var(--line);
+  padding: 0 3vw;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+.wordmark {
+  justify-self: start;
+  font-size: calc(2.35 * var(--unit));
+  letter-spacing: -0.05em;
+  gap: 0.3em;
+}
+.wordmark img {
+  width: 2.05em;
+}
+.room-tag,
+.turn-banner,
+.pile-tag,
+.portrait b,
+.held b,
+.board-tools button,
+.draw {
+  border: var(--line);
+  border-radius: 999px;
+  background: var(--cream);
+  box-shadow:
+    0 0.07em 0 #23150828,
+    inset 0 3px 6px #e6c98c36;
+}
+.room-tag,
+.turn-banner,
+.draw,
+.held b,
+.pile-tag b {
+  background: var(--sun);
+}
+.room-tag {
+  font-size: clamp(13px, 1.46vw, 2.8dvh);
+  min-width: 12em;
+  padding: 0.27em 1.1em;
+  gap: 0.5em;
+}
+.board-tools {
+  justify-self: end;
+  gap: 1.5vw;
+}
+.board-tools button {
+  width: calc(var(--boardbar) * 0.78);
+  aspect-ratio: 1;
+  font-size: calc(var(--boardbar) * 0.32);
+}
+.board-tools button:last-child {
+  background: #ff655a;
+}
+.felt {
+  position: relative;
+  min-height: 0;
+}
+.reverse-ring {
+  --band: clamp(14px, 3.8dvh, 38px);
+  --travel: 25%;
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+  top: 46%;
+  translate: -50% -50%;
+  width: 61%;
+  height: 47%;
+  animation: reverse-flash 1.8s ease-out both;
+}
+.reverse-ring[data-direction="-1"] {
+  --travel: -25%;
+}
+.reverse-track {
+  overflow: visible;
+  stroke: #143864;
+  stroke-width: calc(var(--band) + 4px);
+  filter: drop-shadow(0 3px 0 #15294c40);
+}
+.reverse-track ellipse + ellipse {
+  stroke: #2788e9;
+  stroke-width: var(--band);
+}
+.reverse-arrow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--band) * 1.35);
+  height: calc(var(--band) * 0.85);
+  fill: white;
+  offset-path: ellipse(50% 50% at 50% 50%) border-box;
+  offset-distance: var(--start);
+  animation: reverse-sweep 1.8s cubic-bezier(0.21, 0.57, 0.37, 1) both;
+}
+.reverse-ring[data-direction="-1"] .reverse-arrow {
+  offset-rotate: reverse;
+}
+.reverse-ring[data-static],
+.reverse-ring[data-static] .reverse-arrow {
+  animation: none;
+}
+.reverse-ring ~ .center-play .pile:disabled {
+  opacity: 1;
+}
+.reverse-ring ~ .center-play .pile:disabled .pile-tag {
+  color: #70634e;
+}
+@keyframes reverse-sweep {
+  to {
+    offset-distance: calc(var(--start) + var(--travel));
+  }
+}
+@keyframes reverse-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  13% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+  24%,
+  78% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+@media (max-aspect-ratio: 6/5) {
+  .reverse-ring {
+    width: 55%;
+    --band: min(3.2vw, 3dvh);
+  }
+}
+@media (max-aspect-ratio: 4/5), (max-width: 600px) and (orientation: portrait) {
+  .reverse-ring {
+    top: 38%;
+    height: 38%;
+    width: 56%;
+    --band: min(4.4vw, 2.6dvh);
+  }
+}
+.rivalline,
+.myself,
+.center-play,
+.my-hand,
+.board-actions,
+.talk,
+.board-note {
+  position: absolute;
+}
+.rivalline {
+  --avatar: calc(7.5 * var(--unit));
+}
+.north {
+  top: 3.7%;
+  left: 18%;
+  right: 18%;
+  justify-content: space-around;
+}
+.north:has(.board-seat:only-child) {
+  justify-content: center;
+}
+.west,
+.east {
+  top: 19%;
+  bottom: 27%;
+  flex-direction: column;
+  justify-content: space-evenly;
+}
+.west {
+  left: 4%;
+}
+.east {
+  right: 4%;
+}
+.board-seat {
+  position: relative;
+  gap: calc(0.8 * var(--unit));
+}
+.portrait {
+  position: relative;
+  width: var(--avatar);
+  display: grid;
+  justify-items: center;
+}
+.headshot {
+  width: 100%;
+  aspect-ratio: 1;
+  border: var(--line);
+  border-radius: 50%;
+  overflow: hidden;
+  background: #fff6e3;
+}
+.headshot img {
+  width: 100%;
+  transform: scale(1.06);
+  height: 100%;
+  object-fit: contain;
+}
+.portrait b {
+  margin-top: -16%;
+  z-index: 1;
+  font-size: calc(1.36 * var(--unit));
+  min-width: 90%;
+  max-width: 119%;
+  text-align: center;
+  padding: 0.17em 0.4em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+.held {
+  position: relative;
+  width: calc(2.72 * var(--unit));
+}
+.held img {
+  border: var(--line);
+  background: white;
+  border-radius: 19%;
+  padding: 2px;
+  transform: rotate(4deg);
+}
+.held b {
+  position: absolute;
+  bottom: -10%;
+  width: 108%;
+  font-size: calc(1.34 * var(--unit));
+  padding: 0.08em;
+}
+.board-seat small {
+  position: absolute;
+  top: 0;
+  background: #ffcbc4;
+  padding: 0.3em;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.myself {
+  position: absolute;
+  --avatar: calc(10.5 * var(--unit));
+  left: 4%;
+  bottom: 3.3%;
+}
+.turn-timer {
+  --timer-color: var(--sun);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.turn-timer[data-urgent] {
+  --timer-color: #ff735e;
+}
+.blind-mark,
+.blind-hand [role="status"] {
+  position: absolute;
+  z-index: 2;
+  border-radius: 99px;
+  border: var(--line);
+  color: white;
+  background: #352346;
+}
+.blind-mark {
+  left: -8%;
+  top: 22%;
+  width: 38%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.blind-mark svg {
+  width: 74%;
+  height: auto;
+}
+.blind-hand [role="status"] {
+  bottom: 105%;
+  padding: 0.35em 0.85em;
+  font-size: clamp(11px, 1.2vw, 18px);
+  white-space: nowrap;
+}
+.blind-hand .face-art {
+  background-position: center;
+  background-size: 95% 96%;
+  background-repeat: no-repeat;
+  animation: blind-cover 280ms ease-out;
+}
+@keyframes blind-cover {
+  from { transform: perspective(600px) rotateY(90deg); }
+  to { transform: perspective(600px) rotateY(0); }
+}
+.attack-turns {
+  position: absolute;
+  top: -10%;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.18em 0.5em;
+  border: var(--line);
+  border-radius: 1em;
+  background: #ff806a;
+  color: #16120d;
+  font-size: clamp(10px, 1.12 * var(--unit), 18px);
+  white-space: nowrap;
+}
+.turn-ring {
+  width: 100%;
+  overflow: visible;
+  fill: none;
+}
+.myself b {
+  font-size: calc(1.52 * var(--unit));
+  min-width: 99%;
+  padding: 0.21em 0.46em;
+}
+.center-play {
+  top: 44%;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  justify-items: center;
+  gap: calc(1.5 * var(--unit));
+}
+.turn-space,
+.turn-banner {
+  font-size: calc(2.3 * var(--unit));
+  padding: 0.2em 1em;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.turn-space {
+  height: 1.55em;
+  box-sizing: content-box;
+  padding: 0;
+  border-block: var(--line);
+  visibility: hidden;
+}
+.piles {
+  gap: calc(5.9 * var(--unit));
+}
+.pile {
+  position: relative;
+  flex-direction: column;
+  gap: calc(1.65 * var(--unit));
+}
+.bottom-card-back {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: white center / 94% 95% no-repeat;
+  border: var(--line);
+  border-radius: 11%;
+  box-shadow: 0 4px 8px #32190038;
+  pointer-events: none;
+}
+.pile:disabled:has(.bottom-card-back) {
+  opacity: 1;
+}
+.stack {
+  width: calc(10.45 * var(--unit));
+  height: calc(12.9 * var(--unit));
+  position: relative;
+  transform: perspective(600px) rotateX(17deg) skewX(-5deg);
+  border: var(--line);
+  border-radius: 12%;
+  background: white;
+  padding: 3%;
+  box-shadow:
+    2px 5px 0 #fff7e5,
+    3px 7px 0 #15110d,
+    5px 11px 0 #fff7e5,
+    6px 13px 0 #15110d,
+    8px 17px 0 #fff7e5,
+    9px 20px 0 #15110d;
+}
+.stack img {
+  width: 100%;
+  height: 100%;
+  border-radius: 9%;
+}
+.shuffle-effect,
+.shuffle-effect > span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.shuffle-effect > span {
+  background: white;
+  padding: 4%;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.shuffle-effect b {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  white-space: nowrap;
+  padding: 0.28em 0.65em;
+  border-radius: 99px;
+  font-size: clamp(11px, 1.2vw, 18px);
+  background: var(--sun);
+  border: var(--line);
+}
+.stack.played {
+  transform: perspective(600px) rotateX(15deg) skewX(2deg);
+  box-shadow:
+    -3px 4px 0 #fff7e5,
+    -5px 7px 0 #15110d;
+}
+.played-flight {
+  position: fixed;
+  z-index: 8;
+  pointer-events: none;
+  border: var(--line);
+  border-radius: 11% / 8%;
+  background: white;
+  box-shadow: 0 6px 10px #32190040;
+}
+.played-flight img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.pile-tag {
+  white-space: nowrap;
+  font-size: calc(1.4 * var(--unit));
+  padding: 0.18em 0.54em;
+  min-width: 9.5em;
+  min-height: 2.25em;
+  gap: 0.3em;
+}
+.pile-tag b {
+  border: 2px solid;
+  border-radius: 2em;
+  padding: 0.02em 0.46em;
+}
+.dropping .piles {
+  outline: 3px dashed #ac7900;
+  outline-offset: 10px;
+  border-radius: 20px;
+}
+/* Animate indices so a resize always uses the current container width. */
+@property --hand-slot {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --hand-span {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+.my-hand {
+  bottom: 3.4%;
+  left: 19%;
+  width: 59%;
+  height: calc(1.39 * var(--card));
+  z-index: 3;
+  container-type: inline-size;
+  isolation: isolate;
+}
+.my-hand .face {
+  /* First and last centers are half a card from the edges. */
+  --step: min(
+    calc(var(--card) + clamp(5px, 0.65vw, 12px)),
+    calc((100cqw - var(--card)) / var(--hand-span))
+  );
+  --shift: calc(var(--hand-slot) * var(--step));
+  width: var(--card);
+  height: 100%;
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: calc(-50% + var(--shift)) 0;
+  transition-property: --hand-slot, --hand-span;
+  transition-duration: 0.26s;
+  transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  border-radius: 11% / 8%;
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+}
+.my-hand .face:enabled:is(:hover, :active),
+.my-hand .face[aria-pressed="true"] {
+  transform: none;
+  box-shadow: none;
+}
+.draw-art {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.my-hand .face[data-drawing] {
+  z-index: 5;
+}
+[data-drawing] .draw-art {
+  transform-style: preserve-3d;
+}
+[data-drawing] .face-art,
+[data-drawing] .draw-art::after {
+  backface-visibility: hidden;
+  box-shadow: 0 6px 10px #32190040;
+}
+[data-drawing] .draw-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--line);
+  border-radius: inherit;
+  background: white var(--back) center / 96% 96% no-repeat;
+  transform: rotateY(180deg);
+}
+.face-art {
+  position: absolute;
+  inset: 0;
+  border: var(--line);
+  border-radius: inherit;
+  background: white;
+  box-shadow: 0 2px 0 #0003;
+  transform-origin: var(--anchor) bottom;
+  transition:
+    transform 0.18s ease-out,
+    box-shadow 0.18s ease-out;
+}
+.face img {
+  width: 100%;
+  height: 100%;
+  border-radius: 9% / 7%;
+}
+/* Raised faces never cover the pointer targets of neighboring cards. */
+.card-hit {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--hit);
+  pointer-events: var(--hit-events, auto);
+  touch-action: none;
+}
+.face:is(:hover, :focus-visible, [aria-pressed="true"]) .card-hit::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  height: 28%;
+  width: var(--card);
+}
+.face[aria-pressed="true"] {
+  z-index: 2;
+}
+.face[aria-pressed="true"] .face-art {
+  transform: translateY(-24%) scale(1.045);
+  box-shadow:
+    0 0 0 4px var(--sun),
+    0 0 0 6px var(--ink),
+    0 10px 12px #3f23053d;
+}
+.face[aria-pressed="true"] .face-art::after {
+  content: "✓";
+  position: absolute;
+  right: -3px;
+  top: -4px;
+  display: grid;
+  place-items: center;
+  width: 1.6em;
+  aspect-ratio: 1;
+  font-size: clamp(12px, 1.1vw, 18px);
+  background: var(--sun);
+  border: 2px solid;
+  border-radius: 50%;
+}
+.face:focus-visible {
+  z-index: 3;
+  outline: none;
+}
+.face:focus-visible .face-art {
+  outline: 3px solid #7952dc;
+  outline-offset: 3px;
+}
+.skill {
+  pointer-events: none;
+  display: none;
+  position: absolute;
+  bottom: 140%;
+  --tip: min(100cqw, clamp(140px, 15vw, 245px));
+  width: var(--tip);
+  translate: clamp(
+      calc((var(--tip) - 100cqw) / 2 - var(--shift)),
+      0px,
+      calc((100cqw - var(--tip)) / 2 - var(--shift))
+    )
+    0;
+  font-size: clamp(12px, 1vw, 17px);
+  font-weight: 500;
+  line-height: 1.35;
+  border: 2px solid;
+  box-shadow: 2px 3px #171411;
+  border-radius: 14px;
+  background: var(--cream);
+  padding: 0.55em;
+}
+.skill b {
+  display: block;
+  font-weight: 900;
+}
+.face:is([aria-pressed="true"], :focus-visible) .skill {
+  display: block;
+}
+@media (hover: hover) and (pointer: fine) {
+  .face:enabled:hover {
+    z-index: 4;
+  }
+  .face:hover:not([aria-pressed="true"]) .face-art,
+  .face:focus-visible:not([aria-pressed="true"]) .face-art {
+    transform: translateY(-17%) scale(1.12);
+    box-shadow: 0 9px 13px #45260542;
+  }
+  .my-hand:has(.face:hover) .face:not(:hover) .skill {
+    display: none;
+  }
+  .face:hover .skill {
+    display: block;
+  }
+}
+.board-actions {
+  bottom: 11.4%;
+  right: 3.5%;
+  flex-direction: column;
+  gap: 10px;
+}
+.draw {
+  font-size: calc(2.08 * var(--unit));
+  padding: 0.58em 0.7em;
+  gap: 0.3em;
+  box-shadow: 0 0.09em #181409;
+  border-radius: 0.8em;
+}
+.draw svg {
+  width: 1.2em;
+  stroke-width: 2;
+}
+.cancel-card {
+  font-size: clamp(13px, 1vw, 20px);
+  text-decoration: underline;
+}
+.talk {
+  right: 2.6%;
+  bottom: 1.2%;
+  font-size: calc(2.8 * var(--unit));
+}
+.talk svg {
+  fill: white;
+  stroke-width: 1.7;
+}
+.talk b {
+  position: absolute;
+  right: -4px;
+  top: -2px;
+  border-radius: 50%;
+  background: #e6372f;
+  color: white;
+  font-size: 14px;
+  padding: 0.24em 0.45em;
+}
+.board-note {
+  right: 8%;
+  bottom: 3.2%;
+  font-size: clamp(11px, 1vw, 18px);
+  color: #785d42;
+}
+.board-dialog .chat {
+  padding: 0;
+  background: none;
+}
+.board-dialog .messages {
+  flex: none;
+  height: 36dvh;
+  min-height: 80px;
+}
+.board-dialog .chat h3 {
+  font-size: 24px;
+}
+.discard-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  max-height: 65dvh;
+  overflow: auto;
+}
+.discard-cards img {
+  border-radius: 10px;
+  border: 2px solid;
+}
+@media (max-height: 620px) {
+  .stack:not(.played) {
+    box-shadow:
+      1px 3px white,
+      2px 5px black,
+      3px 7px white,
+      4px 9px black;
+  }
+  .board-note {
+    bottom: 1.5%;
+  }
+}
+@media (max-aspect-ratio: 6/5) {
+  .game-board {
+    --unit: min(1.35vw, 1.5dvh);
+    --card: min(10vw, 14dvh);
+  }
+  .north {
+    left: 13%;
+    right: 13%;
+    top: 6%;
+  }
+  .west {
+    left: 2%;
+  }
+  .east {
+    right: 2%;
+  }
+  .myself {
+    left: 2%;
+    bottom: 6%;
+  }
+  .board-actions {
+    right: 2%;
+    bottom: 9%;
+  }
+  .draw {
+    font-size: 2.25vw;
+  }
+  .board-note {
+    right: 10%;
+  }
+}
+
+@media (max-aspect-ratio: 4/5), (max-width: 600px) and (orientation: portrait) {
+  .game-board {
+    --unit: min(1.75vw, 1.09dvh);
+    --card: min(22vw, 15dvh);
+    --boardbar: clamp(46px, 7dvh, 66px);
+  }
+  .board-bar {
+    padding: 0 2%;
+    grid-template-columns: auto 1fr auto;
+  }
+  .wordmark {
+    font-size: 0;
+  }
+  .wordmark img {
+    width: 11vw;
+  }
+  .room-tag {
+    justify-self: center;
+    min-width: auto;
+    padding: 0.45em 0.9em;
+    font-size: clamp(12px, 3.45vw, 19px);
+  }
+  .board-tools button {
+    width: clamp(29px, 8vw, 48px);
+    font-size: clamp(12px, 3.6vw, 20px);
+  }
+  .rivalline {
+    --avatar: min(15vw, 8dvh);
+  }
+  .north {
+    top: 2.8%;
+    left: 4%;
+    right: 4%;
+  }
+  .west,
+  .east {
+    top: 15%;
+    bottom: 41%;
+    gap: 5px;
+  }
+  .west {
+    left: 2.4%;
+  }
+  .east {
+    right: 2.4%;
+  }
+  .west .held,
+  .east .held {
+    position: absolute;
+    top: 0;
+    right: -8%;
+  }
+  .west .held img,
+  .east .held img {
+    display: none;
+  }
+  .west .held b,
+  .east .held b {
+    position: relative;
+  }
+  .held {
+    width: 5.6vw;
+  }
+  .held b,
+  .portrait b {
+    font-size: clamp(10px, 2.7vw, 16px);
+  }
+  .center-play {
+    top: 37%;
+    gap: 2dvh;
+  }
+  .turn-space,
+  .turn-banner {
+    font-size: 4.35vw;
+  }
+  .piles {
+    gap: 3vw;
+  }
+  .stack {
+    width: 17vw;
+    height: min(23vw, 15dvh);
+    padding: 3px;
+  }
+  .pile {
+    gap: 2.7dvh;
+  }
+  .pile-tag {
+    font-size: 2.4vw;
+    min-width: 10.2em;
+  }
+  .board-actions {
+    right: 15%;
+    bottom: 30%;
+  }
+  .draw {
+    font-size: 4.5vw;
+  }
+  .cancel-card {
+    position: absolute;
+    top: 106%;
+  }
+  .myself {
+    --avatar: min(17vw, 9dvh);
+    left: 6%;
+    bottom: 27%;
+  }
+  .myself b {
+    font-size: 3vw;
+  }
+  .my-hand {
+    width: 94%;
+    left: 3%;
+    bottom: 3%;
+  }
+  .talk {
+    right: 3%;
+    bottom: 30%;
+    font-size: 6.7vw;
+  }
+  .board-note {
+    bottom: 24%;
+    right: 4%;
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-board * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.game-board.quiet *,
+.game-board.quiet .my-hand .face,
+.game-board.quiet .face-art {
+  transition: none;
+  animation: none;
+}
+
+.cancel-card svg {
+  display: none;
+}
+@media (max-aspect-ratio: 4/5), (max-width: 600px) and (orientation: portrait) {
+  .myself b {
+    font-size: min(3vw, 1.95dvh);
+  }
+  .cancel-card {
+    top: 50%;
+    right: 108%;
+    transform: translateY(-50%);
+    background: white;
+    border: var(--line);
+    border-radius: 50%;
+    padding: 5px;
+  }
+  .cancel-card span {
+    display: none;
+  }
+  .cancel-card svg {
+    display: block;
+    width: 4vw;
+    height: 4vw;
+  }
+  .cancel-card:enabled:is(:hover, :active) {
+    transform: translateY(-50%);
+  }
+  .my-hand .skill {
+    bottom: 43dvh;
+    translate: calc(-1 * var(--shift)) 0;
+    width: 53vw;
+    font-size: clamp(12px, 3.25vw, 18px);
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .north {
+    top: 2%;
+  }
+  .board-actions {
+    bottom: 9%;
+  }
+  .cancel-card {
+    position: absolute;
+    top: 20%;
+    right: 103%;
+    white-space: nowrap;
+  }
+  .board-note {
+    font-size: 9px;
+  }
+}

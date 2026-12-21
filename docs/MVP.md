@@ -44,7 +44,7 @@ Combo 5 lá không thể lấy Mèo nổ từ chồng bỏ (Q22). Khi rút trún
 
 ## Ngoài phạm vi MVP
 
-- Bot, đối thủ AI, chế độ offline và các bản mở rộng ngoài ba cấu hình đã chốt.
+- Bot, đối thủ AI, chế độ offline và các bản mở rộng ngoài ba cấu hình đã chốt. Bản dev có [bot kiểm thử trong một tab](../README.md#thử-trong-một-tab) dành riêng cho việc thử tính năng.
 - Matchmaking và xác thực tài khoản (authentication).
 - Leaderboard, shop và monetization.
 - Thu thập cá và tích điểm. Họa tiết cá vẫn dùng để trang trí.

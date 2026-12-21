@@ -253,8 +253,7 @@ select {
 .gate {
   max-width: 480px;
 }
-.gate .paper,
-.curtain .paper {
+.gate .paper {
   padding: 28px;
   margin-top: 8vh;
   text-align: center;
@@ -283,6 +282,27 @@ select {
 }
 .team .list-title {
   margin: 0 0 16px;
+  flex-wrap: wrap;
+}
+.add-bot {
+  margin-left: auto;
+  background: var(--green);
+  min-height: 36px;
+  padding: 5px 10px;
+  font-size: 14px;
+}
+@media (max-width: 480px) {
+  .team .list-title {
+    gap: 6px;
+  }
+  .team .list-title h3 {
+    font-size: 17px;
+  }
+  .add-bot {
+    gap: 4px;
+    padding-inline: 6px;
+    font-size: 12px;
+  }
 }
 .players {
   display: flex;
@@ -447,24 +467,6 @@ select {
 }
 .chat .tool {
   background: var(--green);
-}
-.curtain[open] {
-  display: grid;
-  place-items: center;
-  padding: 16px;
-}
-.curtain .paper {
-  margin: 0;
-  max-width: 440px;
-  animation: pop 0.45s;
-}
-.curtain img {
-  margin: auto;
-  max-height: 32dvh;
-  width: auto;
-}
-.curtain .action {
-  margin-top: 18px;
 }
 @media (min-width: 951px) and (max-height: 900px) {
   .waiting {

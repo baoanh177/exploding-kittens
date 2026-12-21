@@ -15,7 +15,8 @@ export function reconcile(session: Presence, now: number) {
   const { room } = session;
   const expired = room.players.filter((p) => p.offlineUntil !== undefined && p.offlineUntil <= now);
   if (expired.length) room.players = room.players.filter((p) => !expired.includes(p));
-  const firstOnline = room.players.find((p) => p.offlineUntil === undefined);
+  if (room.players.length && room.players.every((p) => p.bot)) room.players = [];
+  const firstOnline = room.players.find((p) => !p.bot && p.offlineUntil === undefined);
   const previous = room.hostId;
   if (!room.players.some((p) => p.id === previous)) {
     room.hostId = firstOnline?.id;

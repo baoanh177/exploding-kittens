@@ -98,7 +98,7 @@ Mọi cấu hình Extended đều có đủ 21 loại thẻ và còn 1 Gỡ bom 
 | Mèo hoang         | Thay 1 mèo thường trong combo có ít nhất 1 mèo thường thật.                                   |
 | Tấn công chỉ định | Kết thúc lượt không cần rút. Chọn đối thủ chơi đúng 2 lượt.                                   |
 | Bịt mắt           | Úp bài đối thủ. Lượt kế tiếp, họ không được đánh bài hay dùng Nope, vẫn được Gỡ bom.          |
-| Sao chép          | Sao chép hành động chủ động cuối của người vừa kết thúc lượt nếu hợp lệ. Có thể đổi mục tiêu. |
+| Sao chép | Dùng hiệu ứng lá hợp lệ trên cùng chồng bỏ và chọn lại mục tiêu nếu cần (Q6). |
 
 ### Mèo thường
 

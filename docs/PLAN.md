@@ -54,7 +54,26 @@ Các giai đoạn dưới đây là kế hoạch triển khai theo [phạm vi đ
 
 ## 4. Game Engine và bàn chơi online
 
-- [ ] Bố trí tối đa 9 đối thủ. Kiểm thử combo và hiệu ứng 5x theo Q19.
+- [x] Công cụ kiểm thử trong một tab cho bản dev. Chủ phòng thêm hoặc xóa bot trước trận. Tắt bot trong production.
+
+- [x] Dựng [giao diện bàn chơi](references/gameplay.png) trước Game Engine. Hỗ trợ tối đa 9 đối thủ, chọn và kéo thả lá, chồng rút, chồng bỏ, chat và xem thử trên điện thoại.
+- [x] Chia bài riêng trên server và đồng bộ combo 2 lá Mèo Thường cùng loại. Kiểm tra mã lựa chọn ẩn danh, giới hạn 10 giây và reconnect.
+- [x] Combo 3 Mèo Thường cùng loại cho phép chọn đối thủ và gọi tên loại bài. Kiểm tra cả gọi đúng, gọi sai và hết 10 giây.
+- [x] Combo 5 lá khác loại lấy đúng một lá đã có sẵn trong chồng bỏ. Server kiểm tra từng lá, loại Mèo nổ và 5 lá vừa đánh.
+- [x] Xin bài cho phép chọn đối thủ còn bài, phản đòn bằng Nope và để đối thủ tự chọn một lá đưa đi. Server xử lý hết giờ và giữ kín lá chuyển giữa hai bên.
+- [x] Xem tương lai 3x và 5x cho người đánh xem riêng các lá trên cùng theo thứ tự rút. Áp dụng Q19 khi chồng rút còn ít bài.
+- [x] Đổi thứ tự 3x và 5x theo Q19. Chỉ cho người đánh đổi chỗ các lá đã xem và xác nhận thứ tự rút.
+- [x] Xáo bài trộn kín toàn bộ chồng rút trên server sau chuỗi Nope. Giữ lượt và số giây còn lại.
+- [x] Bỏ lượt kết thúc đúng một lượt sau phản đòn, không rút bài. Kiểm thử riêng trạng thái hai lượt liên tiếp.
+- [x] Super Skip kết thúc mọi lượt còn lại khi có hiệu lực. Nếu bị chặn, giữ nguyên số lượt và thời gian còn lại.
+- [x] Đảo chiều đổi hướng và kết thúc một lượt mà không rút. Đồng bộ chiều chơi, giữ hướng khi có người bị loại hoặc rời phòng.
+- [x] Tấn công kết thúc lượt không rút. Sau phản đòn, người kế tiếp nhận đúng 2 lượt riêng biệt, không cộng dồn.
+- [x] Tấn công chỉ định cho chọn đối thủ còn sống, kể cả người hết bài. Sau 2 lượt, tiếp tục từ vị trí người được chọn theo chiều hiện tại.
+- [x] Rút từ đáy thay lần rút cuối lượt, hỗ trợ Nope, gỡ bom và giữ lượt thứ hai khi đang chịu Tấn công.
+- [x] Bịt mắt khóa đánh bài và Nope đúng lượt kế tiếp của mục tiêu. Server ẩn bài trong lượt đó, vẫn cho bốc bài và đặt lại bom.
+- [x] Sao chép chỉ dùng hiệu ứng hợp lệ của lá trên cùng chồng bỏ. Cho chọn mục tiêu mới và giữ nguyên cửa sổ phản đòn.
+- [x] Mèo hoang thay Mèo Thường trong combo 2 và 3 khi có ít nhất một Mèo Thường thật. Combo 5 giữ điều kiện năm loại khác nhau.
+- [x] Combo 2 và 3 lá chức năng cùng loại dùng luồng lấy bài, không kích hoạt hiệu ứng riêng và không mở cửa sổ Nope.
 
 - [ ] Cho từng người chọn bộ giao diện trong Cài đặt. Dùng ảnh nguyên lá, hỗ trợ nhiều ảnh cùng loại theo [quy ước asset](ASSETS.md#asset-thẻ-bài). Không tự dùng ảnh của bộ khác.
 

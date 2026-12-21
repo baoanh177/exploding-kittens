@@ -1,3 +1,6 @@
+import { Match } from "./match";
+import { botAction, makeBot } from "./testBots";
+import type { Room } from "../src/rooms";
 import { createServer } from "node:http";
 import { randomBytes, createHmac } from "node:crypto";
 import { disconnect, reconcile, type Presence } from "./presence";
@@ -21,6 +24,7 @@ import {
 } from "../src/rooms";
 
 const app = express();
+const testBots = process.argv.includes("--test-bots") && process.env.NODE_ENV !== "production";
 app.get("/health", (_req, res) => res.json({ ok: true }));
 const http = createServer(app);
 const io = new Server<Requests, Events>(http, {
@@ -41,6 +45,8 @@ const io = new Server<Requests, Events>(http, {
 });
 type Client = Socket<Requests, Events>;
 type Session = Presence & {
+  botDue?: { key: string; at: number };
+  match?: Match;
   ticket: string;
   password: string;
   tokens: Map<string, string>;
@@ -64,7 +70,7 @@ function listings(): Listing[] {
   const result: Listing[] = [];
   for (const { room } of rooms.values()) {
     const { code, name, capacity, players, access, deck, playing } = room;
-    if (access === "Công khai") {
+    if (access === "Công khai" && !players.some((p) => p.bot)) {
       const owner = players.find((p) => p.id === room.hostId) ?? {
         name: "Đang chờ",
         cat: "cam" as const,
@@ -86,18 +92,38 @@ function publish(session: Session, refresh = true) {
   const { room, ticket } = session;
   const serverTime = Date.now();
   for (const { id } of room.players) {
-    connections
-      .get(id)
-      ?.emit("state", { room, selfId: id, serverTime, ticket: id === room.hostId ? ticket : undefined });
+    connections.get(id)?.emit("state", {
+      room,
+      testBots: testBots && id === room.hostId,
+      game: session.match?.view(id),
+      selfId: id,
+      serverTime,
+      ticket: id === room.hostId ? ticket : undefined,
+    });
   }
   if (refresh && room.access === "Công khai") io.to("lobby").emit("rooms", listings());
 }
 
-function synchronize(session: Session, changed = true) {
+function synchronize(session: Session, changed = true, gameChanged = false) {
   const { room } = session;
   if (rooms.get(room.code) !== session) return;
-  const { expired, hostChanged, remove, next } = reconcile(session, Date.now());
-  if (room.custom && (changed || expired.length)) {
+  const now = Date.now();
+  const { expired, hostChanged, remove, next: presenceNext } = reconcile(session, now);
+  const updated = session.match?.sync(room, now);
+  if (testBots && session.match && !remove) {
+    const match = session.match;
+    let action = botAction(room, match);
+    if (action && session.botDue?.key === action.key && session.botDue.at <= now) {
+      match.move(action.id, action.move, now);
+      gameChanged = true;
+      session.botDue = undefined;
+      action = botAction(room, match);
+    }
+    if (!action) session.botDue = undefined;
+    else if (session.botDue?.key !== action.key) session.botDue = { key: action.key, at: now + 900 };
+  }
+  const next = Math.min(presenceNext, session.match?.next ?? Infinity, session.botDue?.at ?? Infinity);
+  if (!room.playing && room.custom && (changed || expired.length)) {
     room.custom = room.custom.map((count, i) =>
       i === 0 ? Math.max(1, room.players.length - 1) : availableCard(i, room.players.length) ? count : 0,
     );
@@ -108,11 +134,14 @@ function synchronize(session: Session, changed = true) {
   }
   if (hostChanged) session.ticket = ticket();
   if (remove) rooms.delete(room.code);
-  if (changed || expired.length || hostChanged || remove) {
+  if (changed || updated || gameChanged || expired.length || hostChanged || remove) {
     clearTimeout(session.timer);
     if (!remove && Number.isFinite(next))
-      session.timer = setTimeout(() => synchronize(session), Math.max(0, next - Date.now()));
-    publish(session);
+      session.timer = setTimeout(
+        () => synchronize(session, false, true),
+        Math.max(0, next - Date.now()),
+      );
+    publish(session, !!(changed || expired.length || hostChanged || remove));
   }
   return remove ? undefined : session;
 }
@@ -238,6 +267,36 @@ function execute(client: Client, data: Command): Result {
     publish(current, host);
     return {};
   }
+  if (
+    data.type === "attack" ||
+    data.type === "copy" ||
+    data.type === "drawBottom" ||
+    data.type === "targetedAttack" ||
+    data.type === "blind" ||
+    data.type === "reverse" ||
+    data.type === "skip" ||
+    data.type === "shuffle" ||
+    data.type === "future" ||
+    data.type === "closeFuture" ||
+    data.type === "favor" ||
+    data.type === "give" ||
+    data.type === "nope" ||
+    data.type === "five" ||
+    data.type === "reclaim" ||
+    data.type === "pair" ||
+    data.type === "triple" ||
+    data.type === "nameCard" ||
+    data.type === "target" ||
+    data.type === "pick" ||
+    data.type === "draw" ||
+    data.type === "place" ||
+    data.type === "play"
+  ) {
+    if (!current.match) return denied;
+    const result = current.match.move(id, data, Date.now());
+    if (!result.error) synchronize(current, false, true);
+    return result;
+  }
   if (room.playing) return { error: "Trận đã bắt đầu." };
   if (data.type === "ready") {
     if (host || typeof data.ready !== "boolean") return denied;
@@ -247,9 +306,15 @@ function execute(client: Client, data: Command): Result {
   }
   if (!host) return denied;
   switch (data.type) {
+    case "addBot":
+      if (!testBots) return denied;
+      if (room.players.length >= room.capacity) return { error: "Phòng đã đầy" };
+      room.players.push(makeBot(room));
+      synchronize(current);
+      return {};
     case "kick":
       if (data.id === id || !room.players.some((p) => p.id === data.id)) return invalid;
-      current.ticket = ticket();
+      if (!room.players.find((p) => p.id === data.id)?.bot) current.ticket = ticket();
       leave(current, data.id)?.emit("kicked");
       return {};
     case "rotate":
@@ -285,8 +350,10 @@ function execute(client: Client, data: Command): Result {
         return { error: "Chưa đủ người sẵn sàng." };
       const { error } = deckInfo(room);
       if (error) return { error };
+      current.match = new Match(room, Date.now());
       room.playing = true;
-      break;
+      synchronize(current);
+      return {};
     }
     default:
       return invalid;
@@ -294,7 +361,49 @@ function execute(client: Client, data: Command): Result {
   publish(current);
   return {};
 }
+// A preview belongs to one socket and never joins the lobby or a real room.
+function previewBoard(client: Client) {
+  const room: Room = {
+    code: "MEOL86",
+    name: "Bàn mẫu",
+    capacity: 9,
+    access: "Riêng tư",
+    playing: true,
+    deck: "Extended",
+    players: ["Minh", "Linh", "Huy", "Nam", "An", "Tú", "Hà", "Phúc", "Bảo Anh"].map((name, i) => ({
+      name,
+      cat: (["xanh", "tam-the", "den", "cam", "trang", "xanh", "tam-the", "den", "cam"] as const)[i],
+      id: String(i),
+      ready: true,
+    })),
+  };
+  let match: Match | undefined;
+  // Only the isolated sample board lets one tester play both sides.
+  const previewSeat = () =>
+    match?.favor?.stage === "give" ? match.favor.target : match?.blindActive ? match.current : "8";
+  let timer: NodeJS.Timeout | undefined;
+  function send() {
+    if (!match) return;
+    const now = Date.now();
+    match.sync(room, now);
+    const selfId = previewSeat();
+    client.emit("previewState", { room, selfId, serverTime: now, game: match.view(selfId) });
+    clearTimeout(timer);
+    if (Number.isFinite(match.next)) timer = setTimeout(send, Math.max(0, match.next - now));
+  }
+  client.on("preview", (data, reply) => {
+    if (!data || typeof reply !== "function") return;
+    if (data.type === "reset") match = new Match(room, Date.now(), true);
+    if (!match) return reply(invalid);
+    match.sync(room, Date.now());
+    const result = data.type === "reset" ? {} : match.move(previewSeat(), data, Date.now());
+    send();
+    reply(result);
+  });
+  client.on("disconnect", () => clearTimeout(timer));
+}
 io.on("connection", (client) => {
+  previewBoard(client);
   client.on("watch", (enabled) => {
     if (enabled === true) {
       client.join("lobby");

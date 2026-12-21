@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "concurrently -k \"npm run server\" \"next dev\"",
+    "dev": "concurrently -k \"npm run server -- --test-bots\" \"next dev\"",
     "build": "next build",
     "start": "concurrently -k \"npm run server\" \"next start\"",
     "lint": "eslint",

@@ -3,18 +3,20 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
+  Bot,
   Check,
   Copy,
   Crown,
   Link2,
   Play,
   RotateCw,
-  Send,
   UserMinus,
   Users,
 } from "lucide-react";
 import { deckInfo, type Command, type Result, type Snapshot, type Profile } from "../../rooms";
 import { command, socket, parseInvite, roomPath, rememberSeat, resumeToken } from "../online";
+import { Chat } from "./Chat";
+import { GameBoard } from "../game/GameBoard";
 import { DeckEditor } from "./DeckEditor";
 
 export function WaitingRoom({ profile }: { profile: Profile }) {
@@ -167,31 +169,18 @@ function Countdown({ until, from, local = false }: { until: number; from: number
     </span>
   );
 }
-const reactions = ["😻", "😹", "🙀", "😼", "❤️"];
 function RoomView({ snapshot, messages }: { snapshot: Snapshot; messages: string[] }) {
   const { room, ticket } = snapshot;
   const id = snapshot.selfId;
   const [notice, setNotice] = useState("");
-  const transition = useRef<HTMLDialogElement>(null);
-  const chat = useRef<HTMLDivElement>(null);
   const host = room.hostId === id;
   const self = room.players.find((p) => p.id === id)!;
   const ready = room.players.filter((p) => p.id !== room.hostId && p.ready).length;
   const count = room.players.length;
   const { error } = deckInfo(room);
   const canStart =
-    !room.playing &&
-    count >= 2 &&
-    !room.players.some((p) => p.offlineUntil) &&
-    ready === count - 1 &&
-    !error;
+    count >= 2 && !room.players.some((p) => p.offlineUntil) && ready === count - 1 && !error;
 
-  useEffect(() => {
-    if (chat.current) chat.current.scrollTop = chat.current.scrollHeight;
-  }, [messages]);
-  useEffect(() => {
-    if (room.playing) transition.current?.showModal();
-  }, [room.playing]);
   function act(data: Command, success = "") {
     command(data, ({ error }) => setNotice(error || success));
   }
@@ -209,6 +198,8 @@ function RoomView({ snapshot, messages }: { snapshot: Snapshot; messages: string
   function send(text: string) {
     if (text.trim()) act({ type: "chat", text });
   }
+  if (room.playing)
+    return <GameBoard snapshot={snapshot} messages={messages} send={send} leave={leave} />;
   return (
     <div className="arena waiting" role="main">
       <div className="arena-top">
@@ -217,8 +208,7 @@ function RoomView({ snapshot, messages }: { snapshot: Snapshot; messages: string
           Rời phòng
         </button>
         <span className="demo">
-          {room.access}
-          {room.playing ? " · Đang chơi" : ""}
+          {room.players.some((p) => p.bot) ? "Phòng thử · Ẩn khỏi sảnh" : room.access}
         </span>
       </div>
       <div className="room-head">
@@ -230,7 +220,7 @@ function RoomView({ snapshot, messages }: { snapshot: Snapshot; messages: string
         >
           {room.code} <Copy />
         </button>
-        {host && !room.playing && (
+        {host && (
           <>
             <button
               className="tool"
@@ -262,6 +252,15 @@ function RoomView({ snapshot, messages }: { snapshot: Snapshot; messages: string
             <h3>
               <Users /> Người chơi
             </h3>
+            {host && snapshot.testBots && (
+              <button
+                className="tool add-bot"
+                disabled={count >= room.capacity}
+                onClick={() => act({ type: "addBot" })}
+              >
+                <Bot /> Thêm bot
+              </button>
+            )}
             <span>
               {count}/{room.capacity}
             </span>
@@ -288,14 +287,16 @@ function RoomView({ snapshot, messages }: { snapshot: Snapshot; messages: string
               const person = player;
               return (
                 <div className={"slot tone-" + person.cat} key={player.id}>
-                  {host && !room.playing && player.id !== room.hostId && (
+                  {host && player.id !== room.hostId && (
                     <button
                       className="kick"
                       aria-label={"Mời " + player.name + " ra khỏi phòng"}
                       onClick={() => {
                         act(
                           { type: "kick", id: player.id },
-                          "Đã mời người chơi ra. Link mời cũ đã hết hiệu lực.",
+                          player.bot
+                            ? "Đã xóa " + player.name
+                            : "Đã mời người chơi ra. Link mời cũ đã hết hiệu lực.",
                         );
                       }}
                     >
@@ -339,7 +340,7 @@ function RoomView({ snapshot, messages }: { snapshot: Snapshot; messages: string
           <DeckEditor
             room={room}
             update={({ deck, custom }) => act({ type: "deck", deck, custom })}
-            host={host && !room.playing}
+            host={host}
           />
           <div className="start-row">
             <b>
@@ -359,7 +360,6 @@ function RoomView({ snapshot, messages }: { snapshot: Snapshot; messages: string
             ) : (
               <button
                 className="action green"
-                disabled={room.playing}
                 onClick={() => act({ type: "ready", ready: !self.ready })}
               >
                 {self.ready ? "Hủy sẵn sàng" : "Sẵn sàng"}
@@ -367,51 +367,8 @@ function RoomView({ snapshot, messages }: { snapshot: Snapshot; messages: string
             )}
           </div>
         </div>
-        <div className="paper chat">
-          <h3>Trò chuyện</h3>
-          <div className="messages" ref={chat} role="log">
-            {!messages.length && <p>Gửi lời chào đến hội mèo!</p>}
-            {messages.map((text, i) => (
-              <p key={i}>{text}</p>
-            ))}
-          </div>
-          <div className="reactions">
-            {reactions.map((icon) => (
-              <button key={icon} onClick={() => send(icon)}>
-                {icon}
-              </button>
-            ))}
-          </div>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              send(String(new FormData(event.currentTarget).get("message")));
-              event.currentTarget.reset();
-            }}
-          >
-            <input
-              name="message"
-              placeholder="Nhập tin nhắn…"
-              aria-label="Tin nhắn"
-              maxLength={200}
-              required
-            />
-            <button className="tool" aria-label="Gửi">
-              <Send />
-            </button>
-          </form>
-        </div>
+        <Chat messages={messages} send={send} />
       </div>
-      <dialog ref={transition} className="curtain" aria-label="Bắt đầu trận">
-        <div className="paper">
-          <Image src="/assets/mascots/hero.webp" alt="" width={210} height={210} />
-          <h2>Hội mèo đã sẵn sàng!</h2>
-          <p>Trận đã bắt đầu. Bàn chơi sẽ mở ở giai đoạn sau.</p>
-          <button className="action yellow" onClick={() => transition.current?.close()}>
-            Xem phòng
-          </button>
-        </div>
-      </dialog>
     </div>
   );
 }

@@ -56,3 +56,16 @@ test("Hạn xóa phòng tính từ người cuối cùng, độc lập với h�
   expect(session.room.hostId).toBe("b");
   expect(reconcile(session, 70000).remove).toBe(false);
 });
+
+test("Bot không làm chủ phòng hoặc giữ phòng trống tồn tại", () => {
+  const session = room();
+  session.room.players[1].bot = true;
+  disconnect(session, "a", 0);
+  reconcile(session, 60000);
+  expect(session.room.hostId).toBe("c");
+  disconnect(session, "c", 60001);
+  disconnect(session, "d", 60001);
+  reconcile(session, 60001);
+  expect(reconcile(session, 120001).remove).toBe(true);
+  expect(session.room.players).toHaveLength(0);
+});

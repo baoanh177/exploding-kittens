@@ -51,10 +51,16 @@ test("Sảnh, bộ bài, chat, sẵn sàng và bắt đầu đồng bộ", async
     await page.getByText("Xong").click();
     await guest.getByRole("button", { name: "Sẵn sàng" }).click();
     await start.click();
-    await expect(guest.getByRole("dialog")).toContainText("Trận đã bắt đầu");
+    await expect(guest.getByRole("main", { name: "Bàn chơi" })).toBeVisible();
+    await guest.getByRole("button", { name: "Trò chuyện" }).click();
+    await guest.getByLabel("Tin nhắn").fill("Chào từ bàn chơi");
+    await guest.getByLabel("Gửi", { exact: true }).click();
+    await page.getByRole("button", { name: "Trò chuyện" }).click();
+    await expect(page.getByRole("log")).toContainText("Chào từ bàn chơi");
+    await page.getByLabel("Đóng", { exact: true }).click();
     await guest.reload();
-    await expect(guest.getByRole("dialog")).toContainText("Trận đã bắt đầu");
-    await expect(page.locator(".team").getByText("2/5", { exact: true })).toBeVisible();
+    await expect(guest.getByRole("main", { name: "Bàn chơi" })).toBeVisible();
+    await expect(page.locator(".board-seat")).toHaveCount(2);
     await other.goto("/lobby");
     await expect(other.getByRole("article").filter({ hasText: "Hội mèo đêm" })).toContainText(
       "Đang chơi",
@@ -213,4 +219,33 @@ test("Tạo và lọc phòng 10 chỗ trên mobile và desktop", async ({ page, 
   } finally {
     await visitor.close();
   }
+});
+
+test("Chủ phòng thêm, xóa bot và bắt đầu từ một tab", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await create(page, "Chơi thử với bot");
+  const add = page.getByRole("button", { name: "Thêm bot" });
+  await add.click();
+  await expect(page.getByText("Bot 1", { exact: true })).toBeVisible();
+  await expect(page.getByText("1/1 sẵn sàng")).toBeVisible();
+  await expect(page.getByText("Phòng thử · Ẩn khỏi sảnh")).toBeVisible();
+  await page.getByRole("button", { name: "Mời Bot 1 ra khỏi phòng" }).click();
+  await expect(page.getByRole("button", { name: "Bắt đầu" })).toBeDisabled();
+  for (let i = 0; i < 4; i++) await add.click();
+  await expect(add).toBeDisabled();
+  await page.reload();
+  await expect(page.getByText("4/4 sẵn sàng")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bắt đầu" })).toBeEnabled();
+  await page.getByRole("button", { name: "Bắt đầu" }).click();
+  await expect(page.locator(".board-seat")).toHaveCount(5);
+  await expect(page.locator(".myself .turn-timer")).toBeVisible({ timeout: 13000 });
+  await expect(page.locator(".turn-banner")).toHaveCount(0);
+  await expect(page.locator(".myself .turn-timer")).toHaveText("");
+  await expect(page.locator(".myself .turn-timer > :not(.turn-ring)")).toHaveCount(0);
+  const arc = page.locator(".myself .turn-ring circle[stroke-dasharray]");
+  const length = async () => parseFloat((await arc.getAttribute("stroke-dasharray"))!);
+  const start = await length();
+  expect(start).toBeGreaterThan(0);
+  await expect.poll(length).toBeLessThan(start);
+  await expect(page.locator(".draw")).toBeEnabled();
 });

@@ -1,3 +1,4 @@
+import type { MatchView, Move } from "./match";
 export const cats = {
   cam: "Mèo cam",
   den: "Mèo đen",
@@ -7,7 +8,7 @@ export const cats = {
 };
 export type Cat = keyof typeof cats;
 export type Profile = { name: string; cat: Cat };
-export type Player = Profile & { id: string; ready: boolean; offlineUntil?: number };
+export type Player = Profile & { id: string; ready: boolean; offlineUntil?: number; bot?: true };
 export const access = ["Công khai", "Riêng tư"] as const;
 export const decks = ["Classic", "Extended", "Custom"] as const;
 export type Deck = (typeof decks)[number];
@@ -28,6 +29,7 @@ export type Listing = Pick<Room, "code" | "name" | "capacity" | "deck" | "playin
   count: number;
 };
 export type Command =
+  | Move
   | {
       type: "create";
       profile: Profile;
@@ -43,6 +45,7 @@ export type Command =
   | { type: "chat"; text: string }
   | { type: "deck"; deck: Deck; custom?: number[] }
   | { type: "kick"; id: string }
+  | { type: "addBot" }
   | { type: "start" | "rotate" | "leave" };
 export type Result = {
   error?: string;
@@ -51,8 +54,16 @@ export type Result = {
   token?: string;
   expired?: boolean;
 };
-export type Snapshot = { room: Room; ticket?: string; selfId: string; serverTime: number };
+export type Snapshot = {
+  testBots?: boolean;
+  game?: MatchView;
+  room: Room;
+  ticket?: string;
+  selfId: string;
+  serverTime: number;
+};
 export interface Events {
+  previewState: (snapshot: Snapshot) => void;
   rooms: (rooms: Listing[]) => void;
   state: (snapshot: Snapshot) => void;
   kicked: () => void;
@@ -60,6 +71,7 @@ export interface Events {
   message: (text: string) => void;
 }
 export interface Requests {
+  preview: (data: Move | { type: "reset" }, reply: (result: Result) => void) => void;
   watch: (enabled: boolean) => void;
   command: (data: Command, reply: (result: Result) => void) => void;
 }
